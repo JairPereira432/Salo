@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ADIVINA CON MICKEY Y DONALD</title>
+    <style>
+        :root {
+            --celeste: #87CEEB;
+            --amarillo: #FFD700;
+            --rojo: #FF4500;
+            --blanco: #FFFFFF;
+            --oro: #FFD700;
+        }
+
+        body {
+            background-color: var(--celeste);
+            font-family: 'Comic Sans MS', cursive;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        #welcome-screen, #game-over-screen, #victory-screen {
+            text-align: center;
+            background: var(--blanco);
+            padding: 30px;
+            border-radius: 30px;
+            border: 8px solid var(--amarillo);
+            max-width: 600px;
+            display: none;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 10;
+        }
+
+        #welcome-screen { display: block; }
+
+        .char-img {
+            width: 150px;
+            height: auto;
+            margin: 10px;
+            border-radius: 15px;
+        }
+
+        .game-layout {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .bubble {
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            border: 4px solid var(--amarillo);
+            margin: 10px;
+            min-width: 180px;
+        }
+
+        #emoji-display {
+            font-size: 5rem;
+            background: white;
+            padding: 20px;
+            border-radius: 20px;
+            margin: 20px;
+            display: inline-block;
+        }
+
+        .btn-magic {
+            background-color: var(--rojo);
+            color: white;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #b33000;
+            transition: transform 0.1s;
+        }
+
+        .btn-magic:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #b33000;
+        }
+
+        #game-screen { display: none; text-align: center; }
+
+        input[type="text"] {
+            padding: 10px;
+            border-radius: 20px;
+            border: 2px solid var(--celeste);
+            font-size: 1.2rem;
+            text-align: center;
+            text-transform: uppercase; /* Esto ayuda visualmente al usuario */
+        }
+
+        /* --- EFECTOS DE VICTORIA --- */
+        #confetti-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+            display: none;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            opacity: 0.7;
+            border-radius: 50%;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotate(0deg); }
+            100% { transform: translateY(100vh) rotate(360deg); }
+        }
+
+        .victory-title {
+            color: #4CAF50;
+            font-size: 3rem;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.7);
+            animation: pulse-gold 2s infinite;
+        }
+
+        @keyframes pulse-gold {
+            0% { transform: scale(1); text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); }
+            50% { transform: scale(1.1); text-shadow: 0 0 20px rgba(255, 215, 0, 1); }
+            100% { transform: scale(1); text-shadow: 0 0 10px rgba(255, 215, 0, 0.7); }
+        }
+
+        .vidas-puntos {
+            color: white;
+            font-size: 1.5rem;
+            text-shadow: 2px 2px #333;
+            margin-bottom: 10px;
+            background: rgba(0,0,0,0.2);
+            padding: 10px;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="confetti-container"></div>
+
+    <div id="welcome-screen">
+        <h1 style="color: var(--rojo); font-size: 2.5rem;">✨ ¡AVENTURA DE CINE! ✨</h1>
+        <img src="https://www.diariodemorelos.com/noticias/sites/default/files/field/image/mickey-mouse-201119.jpg" class="char-img">
+        <p><strong>Mickey dice:</strong> ¡Hola! ¿Cómo te llamas?</p>
+        <input type="text" id="user-name" placeholder="Tu nombre...">
+        <br><br>
+        <button class="btn-magic" onclick="irAlJuego()">¡EMPEZAR!</button>
+    </div>
+
+    <div id="game-screen">
+        <div class="vidas-puntos">
+            Vidas: <span id="vidas-display">❤️ ❤️ ❤️</span> | Puntos: <span id="puntos">0</span> ⭐
+        </div>
+
+        <div class="game-layout">
+            <img src="image_428a40.png" id="donald-img" class="char-img">
+            
+            <div class="bubble" id="msg-text"><strong>Donald dice:</strong><br>¡Adivina la película!<br><small>(Usa MAYÚSCULAS y tildes)</small></div>
+            
+            <img src="https://www.diariodemorelos.com/noticias/sites/default/files/field/image/mickey-mouse-201119.jpg" id="mickey-img" class="char-img">
+        </div>
+
+        <div id="emoji-display">🦁👑</div>
+        <br>
+        <input type="text" id="guess-input" style="width: 60%;" placeholder="ESCRIBE EN MAYÚSCULAS...">
+        <br><br>
+        <button class="btn-magic" style="background-color: #4CAF50; box-shadow: 0 5px 0 #2E7D32;" onclick="revisar()">¡RESPONDER!</button>
+    </div>
+
+    <div id="victory-screen">
+        <h1 class="victory-title">✨ ¡LO LOGRASTE! ✨</h1>
+        <p style="font-size: 1.5rem;">¡Eres un experto en cine!</p>
+        <div style="display: flex; justify-content: center;">
+            <img src="https://www.diariodemorelos.com/noticias/sites/default/files/field/image/mickey-mouse-201119.jpg" class="char-img">
+            <img src="https://upload.wikimedia.org/wikipedia/en/thumb/b/b4/Donald_Duck.svg/220px-Donald_Duck.svg.png" class="char-img">
+        </div>
+        <button class="btn-magic" style="background-color: var(--oro); color: #333; box-shadow: 0 5px 0 #b89b00;" onclick="reiniciarJuego()">VOLVER A JUGAR</button>
+    </div>
+
+    <div id="game-over-screen">
+        <h1 style="color: var(--rojo); font-size: 2.5rem;">¡FIN DEL JUEGO!</h1>
+        <p>¡Oh no! Nos quedamos sin vidas...</p>
+        <div style="display: flex; justify-content: center;">
+            <img src="https://m.media-amazon.com/images/I/41Qa5mRHrUL.jpg" class="char-img"> 
+            <img src="https://assets.stickerswiki.app/s/donaldduckdisney/c115379f.thumb.webp" class="char-img">
+        </div>
+        <br>
+        <button class="btn-magic" onclick="reiniciarJuego()">REINTENTAR</button>
+    </div>
+
+    <script>
+        let puntos = 0;
+        let vidas = 3;
+        let index = 0;
+        let nombre = "";
+
+        // Respuestas actualizadas con buena ortografía y en mayúsculas
+        const pelis = [
+            {e:"🦁👑", n:"EL REY LEÓN"}, 
+            {e:"❄️👸", n:"FROZEN"}, 
+            {e:"🤠🧸", n:"TOY STORY"},
+            {e:"🐠🌊", n:"BUSCANDO A NEMO"},
+            {e:"🚗🏁", n:"CARS"}
+        ];
+
+        const IMGS = {
+            mickeyF: "https://www.diariodemorelos.com/noticias/sites/default/files/field/image/mickey-mouse-201119.jpg",
+            mickeyT: "https://m.media-amazon.com/images/I/41Qa5mRHrUL.jpg",
+            donaldF: "image_428a40.png",
+            donaldE: "image_421b4a.png",
+            donaldT: "https://assets.stickerswiki.app/s/donaldduckdisney/c115379f.thumb.webp"
+        };
+
+        function irAlJuego() {
+            nombre = document.getElementById('user-name').value;
+            if(!nombre) return alert("¡Dime tu nombre para empezar!");
+            document.getElementById('welcome-screen').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+        }
+
+        function revisar() {
+            let resInput = document.getElementById('guess-input').value.trim();
+            let imgD = document.getElementById('donald-img');
+            let imgM = document.getElementById('mickey-img');
+            let msg = document.getElementById('msg-text');
+            
+            // Verificación de Mayúsculas
+            if (resInput !== resInput.toUpperCase() && resInput !== "") {
+                alert("¡RECUERDA! Es obligatorio escribir todo en MAYÚSCULAS.");
+                return;
+            }
+
+            if(resInput === pelis[index].n) {
+                puntos += 10;
+                document.getElementById('puntos').innerText = puntos;
+                imgM.src = IMGS.mickeyF;
+                imgD.src = IMGS.donaldE; 
+                msg.innerHTML = "¡EXCELENTE ORTOGRAFÍA! ⭐";
+                setTimeout(siguiente, 2000);
+            } else {
+                vidas--;
+                actualizarVidas();
+                imgM.src = IMGS.mickeyT;
+                imgD.src = IMGS.donaldT;
+                msg.innerHTML = "¡Incorrecto! Revisa las tildes o mayúsculas.";
+                
+                if(vidas <= 0) {
+                    setTimeout(() => {
+                        document.getElementById('game-screen').style.display = 'none';
+                        document.getElementById('game-over-screen').style.display = 'block';
+                    }, 1500);
+                } else {
+                    setTimeout(() => {
+                        msg.innerHTML = "<strong>Donald dice:</strong><br>¡Intenta otra vez!";
+                        imgM.src = IMGS.mickeyF;
+                        imgD.src = IMGS.donaldF; 
+                        document.getElementById('guess-input').value = "";
+                    }, 2000);
+                }
+            }
+        }
+
+        function actualizarVidas() {
+            let v = "";
+            for(let i=0; i<3; i++) v += (i < vidas) ? "❤️ " : "🖤 ";
+            document.getElementById('vidas-display').innerText = v;
+        }
+
+        function siguiente() {
+            index++;
+            if(index < pelis.length) {
+                document.getElementById('donald-img').src = IMGS.donaldF;
+                document.getElementById('mickey-img').src = IMGS.mickeyF;
+                document.getElementById('emoji-display').innerText = pelis[index].e;
+                document.getElementById('guess-input').value = "";
+                document.getElementById('msg-text').innerHTML = "<strong>Donald dice:</strong><br>¡Adivina la película!";
+            } else {
+                mostrarVictoria();
+            }
+        }
+
+        function mostrarVictoria() {
+            document.getElementById('game-screen').style.display = 'none';
+            document.getElementById('victory-screen').style.display = 'block';
+            iniciarConfeti();
+        }
+
+        function reiniciarJuego() {
+            location.reload();
+        }
+
+        function iniciarConfeti() {
+            const container = document.getElementById('confetti-container');
+            container.style.display = 'block';
+            for (let i = 0; i < 100; i++) {
+                crearConfeti();
+            }
+        }
+
+        function crearConfeti() {
+            const container = document.getElementById('confetti-container');
+            const confetti = document.createElement('div');
+            confetti.classList.add('confetti');
+            confetti.style.left = Math.random() * 100 + 'vw';
+            confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 70%, 50%)`;
+            confetti.style.animationDuration = Math.random() * 3 + 2 + 's';
+            confetti.style.opacity = Math.random();
+            container.appendChild(confetti);
+            setTimeout(() => { confetti.remove(); }, 5000);
+        }
+    </script>
+</body>
+</html>
